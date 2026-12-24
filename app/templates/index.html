@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud App | Authentication</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+<div class="container">
+
+    {% if not user_name %}
+
+    <div class="auth-card">
+        <div class="logo">☁ Cloud App</div>
+
+        <div id="signupSection">
+            <h1>Create Account</h1>
+            <p>Create your account to get started.</p>
+
+            <form id="signupForm">
+                <input type="text" id="signupName"
+                       placeholder="Full Name" maxlength="100" required>
+
+                <input type="email" id="signupEmail"
+                       placeholder="Email Address" required>
+
+                <input type="password" id="signupPassword"
+                       placeholder="Password (minimum 8 characters)"
+                       minlength="8" required>
+
+                <button type="submit">Sign Up</button>
+            </form>
+
+            <p class="switch">
+                Already have an account?
+                <a href="#" id="showLogin">Login</a>
+            </p>
+        </div>
+
+        <div id="loginSection" hidden>
+            <h1>Welcome Back</h1>
+            <p>Login to your account.</p>
+
+            <form id="loginForm">
+                <input type="email" id="loginEmail"
+                       placeholder="Email Address" required>
+
+                <input type="password" id="loginPassword"
+                       placeholder="Password" required>
+
+                <button type="submit">Login</button>
+            </form>
+
+            <p class="switch">
+                Don't have an account?
+                <a href="#" id="showSignup">Sign Up</a>
+            </p>
+        </div>
+
+        <p id="message"></p>
+    </div>
+
+    {% else %}
+
+    <div class="dashboard">
+        <div class="logo">☁ Cloud App</div>
+
+        <h1>Welcome, {{ user_name }}!</h1>
+        <p>You are successfully logged in.</p>
+
+        <div class="status">
+            <span class="dot"></span>
+            Authentication Successful
+        </div>
+
+        <h2>Your Dashboard</h2>
+        <p>Your account is connected to PostgreSQL.</p>
+
+        <button id="logoutBtn" class="logout">Logout</button>
+    </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+const message = document.getElementById("message");
+
+async function sendRequest(url, data = {}) {
+    const response = await fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(result.error || "Something went wrong");
+    }
+
+    return result;
+}
+
+function showMessage(text, type) {
+    message.textContent = text;
+    message.className = type;
+}
+
+const signupForm = document.getElementById("signupForm");
+
+if (signupForm) {
+
+    document.getElementById("showLogin").onclick = (event) => {
+        event.preventDefault();
+        document.getElementById("signupSection").hidden = true;
+        document.getElementById("loginSection").hidden = false;
+        message.textContent = "";
+    };
+
+    document.getElementById("showSignup").onclick = (event) => {
+        event.preventDefault();
+        document.getElementById("loginSection").hidden = true;
+        document.getElementById("signupSection").hidden = false;
+        message.textContent = "";
+    };
+
+    signupForm.onsubmit = async (event) => {
+        event.preventDefault();
+
+        try {
+            await sendRequest("/signup", {
+                name: document.getElementById("signupName").value,
+                email: document.getElementById("signupEmail").value,
+                password: document.getElementById("signupPassword").value
+            });
+
+            window.location.href = "/";
+
+        } catch (error) {
+            showMessage(error.message, "error");
+        }
+    };
+
+    document.getElementById("loginForm").onsubmit = async (event) => {
+        event.preventDefault();
+
+        try {
+            await sendRequest("/login", {
+                email: document.getElementById("loginEmail").value,
+                password: document.getElementById("loginPassword").value
+            });
+
+            window.location.href = "/";
+
+        } catch (error) {
+            showMessage(error.message, "error");
+        }
+    };
+}
+
+const logoutBtn = document.getElementById("logoutBtn");
+
+if (logoutBtn) {
+    logoutBtn.onclick = async () => {
+        try {
+            await sendRequest("/logout");
+            window.location.href = "/";
+        } catch (error) {
+            alert(error.message);
+        }
+    };
+}
+</script>
+
+</body>
+</html>
